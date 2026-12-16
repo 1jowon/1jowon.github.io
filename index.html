@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>학교 스마트 승강기 관제 시스템 (Destination Dispatch)</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <title>스마트 엘리베이터 시스템</title>
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -65,23 +65,11 @@
   <button class="corner-help-btn" onclick="openManualModal()">📖 사용 설명서</button>
 
   <div class="app-container">
-    <!-- 좌측 대시보드 및 컨트롤 패널 -->
+    <!-- 좌측 컨트롤 패널 -->
     <aside class="control-panel">
       <header class="panel-header">
-        <div class="school-badge">🏫 캠퍼스 관제 센터</div>
         <h1>스마트 엘리베이터 시스템</h1>
-        <p>Dynamic Cost Matrix & Zoning Control</p>
       </header>
-
-      <!-- 시스템 상태 모니터 -->
-      <div class="info-box">
-        <div id="systemStatus" class="status-badge status-normal">상태: 일반 운행</div>
-        <div class="algorithm-info">
-          <strong>⚡ 능동형 재배차 엔진</strong><br>
-          • 빈 차 전환 시 <strong>비용 함수(J) 실시간 재계산</strong><br>
-          • 혼잡 시 <strong>1호기(저층) / 2호기(고층)</strong> 동적 구역 분할
-        </div>
-      </div>
 
       <!-- 클릭 기반 승객 추가 설정 -->
       <section class="input-group">
@@ -118,23 +106,6 @@
           <button class="secondary-btn" style="flex:1" onclick="resetSimulator()">리셋</button>
         </div>
       </section>
-
-      <!-- 실시간 리포트 -->
-      <section class="metrics-card">
-        <div class="section-title">실시간 운행 리포트</div>
-        <div class="metric-item">
-          <span>총 운행 시간:</span>
-          <span class="metric-value" id="totalTime">0.0초</span>
-        </div>
-        <div class="metric-item">
-          <span>총 이동 거리:</span>
-          <span class="metric-value" id="totalDistance">0층</span>
-        </div>
-        <div class="metric-item">
-          <span>대기/탑승 학생:</span>
-          <span class="metric-value" id="activeCount">0명</span>
-        </div>
-      </section>
     </aside>
 
     <!-- 우측 엘리베이터 시뮬레이션 메인 화면 -->
@@ -168,7 +139,7 @@
     </main>
   </div>
 
-  <!-- 팝업 제어 스크립트 (외부 JS 로딩 여부와 무관하게 즉시 동작) -->
+  <!-- 팝업 제어 스크립트 -->
   <script>
     function openManualModal() {
       const modal = document.getElementById('manualModal');
@@ -201,6 +172,6 @@
       }
     });
   </script>
-  <script src="script.js?v=4" defer></script>
+  <script src="script.js?v=5" defer></script>
 </body>
 </html>
