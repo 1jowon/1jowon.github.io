@@ -28,7 +28,7 @@ let totalTime = 0;
 let totalDistanceFloors = 0;
 let timerInterval = null;
 let isSimulating = false;
-let selectedStartLevel = null; // 클릭 배차용 선택된 출발 층
+let selectedStartLevel = null;
 
 let elevators = [
   { id: 1, level: 5, dir: 0, passengers: [], isMoving: false, isStopping: false, el: null, floorTxt: null, stateTxt: null, box: null },
@@ -41,7 +41,6 @@ function initUI() {
 
   const shafts = building.querySelector('.shafts-container');
 
-  // 기존 생성된 층이 있다면 삭제
   const oldFloors = building.querySelectorAll('.floor');
   oldFloors.forEach(el => el.remove());
 
@@ -76,12 +75,18 @@ function initUI() {
 // ============================================================================
 function openManualModal() {
   const modal = document.getElementById('manualModal');
-  if (modal) modal.classList.remove('hidden');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
 }
 
 function closeManualModal() {
   const modal = document.getElementById('manualModal');
-  if (modal) modal.classList.add('hidden');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+  }
 }
 
 function handleModalBackdropClick(event) {
@@ -119,27 +124,23 @@ function handleFloorClick(level) {
   const floorObj = FLOORS.find(f => f.level === level);
   if (!floorObj) return;
 
-  // 1단계: 출발 층 선택
   if (selectedStartLevel === null) {
     selectedStartLevel = level;
     updateFloorSelectionUI();
     return;
   }
 
-  // 같은 층을 다시 클릭한 경우: 선택 취소
   if (selectedStartLevel === level) {
     cancelFloorSelection();
     return;
   }
 
-  // 2단계: 목적 층 클릭 -> 즉시 승객 추가
   const startFloorObj = FLOORS.find(f => f.level === selectedStartLevel);
   let count = parseInt(document.getElementById('passengerCount').value) || 1;
   count = Math.max(1, Math.min(MAX_CAPACITY, count));
 
   addPassengerGroup(selectedStartLevel, level, count);
 
-  // 선택 초기화 후 완료 안내 표시
   selectedStartLevel = null;
   updateFloorSelectionUI(`✅ <strong>${startFloorObj.name} → ${floorObj.name}</strong> (${count}명) 추가됨! 다음 출발 층을 클릭하세요.`);
 }
@@ -163,6 +164,7 @@ function updateFloorSelectionUI(customMessage = null) {
   const guideBox = document.getElementById('clickGuideBox');
   const guideText = document.getElementById('clickGuideText');
   const cancelBtn = document.getElementById('cancelFloorSelectBtn');
+  if (!guideBox || !guideText || !cancelBtn) return;
 
   if (selectedStartLevel !== null) {
     const startObj = FLOORS.find(f => f.level === selectedStartLevel);
