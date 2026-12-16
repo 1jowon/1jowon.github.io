@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>학교 스마트 승강기 관제 시스템 (Destination Dispatch)</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
-  <!-- 사용 설명서 팝업 모달 (초기 진입 시 자동 표시) -->
+  <!-- 사용 설명서 팝업 모달 -->
   <div class="modal-overlay" id="manualModal" onclick="handleModalBackdropClick(event)">
     <div class="modal-card">
       <div class="modal-header">
@@ -40,7 +40,7 @@
         <div class="guide-step">
           <div class="step-num">3</div>
           <div>
-            <strong>능동형 비용 함수($J$) & 동적 Zoning 알고리즘</strong>
+            <strong>능동형 비용 함수(J) & 동적 Zoning 알고리즘</strong>
             <p>• 엘리베이터가 승객을 모두 내려 <b>빈 차</b>가 될 때마다 대기 승객의 비용 함수를 실시간으로 재계산하여 더 빠른 호기로 재배차합니다.<br>
             • 대기/탑승 인원이 <b>10명 이상</b> 몰리면 혼잡 모드로 전환되어 <b>1호기(저층) / 2호기(고층)</b>로 구역을 자동 분할합니다.</p>
           </div>
@@ -168,6 +168,39 @@
     </main>
   </div>
 
-  <script src="script.js" defer></script>
+  <!-- 팝업 제어 스크립트 (외부 JS 로딩 여부와 무관하게 즉시 동작) -->
+  <script>
+    function openManualModal() {
+      const modal = document.getElementById('manualModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+      }
+    }
+
+    function closeManualModal() {
+      const modal = document.getElementById('manualModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+      }
+    }
+
+    function handleModalBackdropClick(event) {
+      if (event.target && event.target.id === 'manualModal') {
+        closeManualModal();
+      }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeManualModal();
+        if (typeof cancelFloorSelection === 'function') {
+          cancelFloorSelection();
+        }
+      }
+    });
+  </script>
+  <script src="script.js?v=4" defer></script>
 </body>
 </html>
