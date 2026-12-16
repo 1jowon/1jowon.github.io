@@ -1,6 +1,3 @@
-// ============================================================================
-// 학교 층별 매핑 데이터 (B4 ~ 10F)
-// ============================================================================
 const FLOORS = [
   { name: '10F', level: 14, zone: '고층' },
   { name: '9F',  level: 13, zone: '고층' },
@@ -40,7 +37,6 @@ function initUI() {
   if (!building) return;
 
   const shafts = building.querySelector('.shafts-container');
-
   const oldFloors = building.querySelectorAll('.floor');
   oldFloors.forEach(el => el.remove());
 
@@ -70,41 +66,6 @@ function initUI() {
   elevators[1].box = document.getElementById('el2Box');
 }
 
-// ============================================================================
-// 사용 설명서 모달 제어
-// ============================================================================
-function openManualModal() {
-  const modal = document.getElementById('manualModal');
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
-  }
-}
-
-function closeManualModal() {
-  const modal = document.getElementById('manualModal');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.style.display = 'none';
-  }
-}
-
-function handleModalBackdropClick(event) {
-  if (event.target.id === 'manualModal') {
-    closeManualModal();
-  }
-}
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    closeManualModal();
-    cancelFloorSelection();
-  }
-});
-
-// ============================================================================
-// 인원 프리셋 및 실시간 2-클릭 승객 추가
-// ============================================================================
 function setPassengerPreset(num) {
   const input = document.getElementById('passengerCount');
   if (input) input.value = num;
@@ -112,7 +73,9 @@ function setPassengerPreset(num) {
 }
 
 function syncPresetButtons() {
-  const val = parseInt(document.getElementById('passengerCount').value);
+  const input = document.getElementById('passengerCount');
+  if (!input) return;
+  const val = parseInt(input.value);
   const buttons = document.querySelectorAll('.preset-btn');
   buttons.forEach(btn => {
     const btnVal = parseInt(btn.innerText);
@@ -136,7 +99,8 @@ function handleFloorClick(level) {
   }
 
   const startFloorObj = FLOORS.find(f => f.level === selectedStartLevel);
-  let count = parseInt(document.getElementById('passengerCount').value) || 1;
+  const countInput = document.getElementById('passengerCount');
+  let count = (countInput ? parseInt(countInput.value) : 1) || 1;
   count = Math.max(1, Math.min(MAX_CAPACITY, count));
 
   addPassengerGroup(selectedStartLevel, level, count);
@@ -178,9 +142,6 @@ function updateFloorSelectionUI(customMessage = null) {
   }
 }
 
-// ============================================================================
-// 승객 생성 및 배차 최적화 로직
-// ============================================================================
 function addPassengerGroup(startLvl, destLvl, pCount) {
   if (!startLvl || !destLvl || startLvl === destLvl) return;
 
@@ -211,7 +172,6 @@ function generateCongestion() {
   addPassengerGroup(5, 12, 3);
   addPassengerGroup(5, 8, 4);
   addPassengerGroup(5, 6, 3);
-  
   startSimulation();
 }
 
@@ -219,27 +179,33 @@ function renderPassengerDot(p) {
   const container = document.getElementById(`waiting-level-${p.startLevel}`);
   if (!container) return;
   const dot = document.createElement('div');
-  dot.className = `p-dot`;
+  dot.className = 'p-dot';
   dot.id = p.id;
-  dot.innerText = p.destName.replace('F','').replace('B','');
+  dot.innerText = p.destName.replace('F', '').replace('B', '');
   container.appendChild(dot);
   p.domEl = dot;
 }
 
 function updateMetrics() {
   const activeCount = passengers.filter(p => p.status !== 'COMPLETED').length;
-  document.getElementById('activeCount').innerText = `${activeCount}명`;
-  document.getElementById('totalDistance').innerText = `${totalDistanceFloors}층`;
-  
+
+  const activeCountEl = document.getElementById('activeCount');
+  if (activeCountEl) activeCountEl.innerText = `${activeCount}명`;
+
+  const totalDistanceEl = document.getElementById('totalDistance');
+  if (totalDistanceEl) totalDistanceEl.innerText = `${totalDistanceFloors}층`;
+
   const statusBadge = document.getElementById('systemStatus');
-  if (activeCount >= CONGESTION_THRESHOLD) {
-    statusBadge.className = 'status-badge status-congested';
-    statusBadge.innerText = '상태: 혼잡 (동적 Zoning 모드)';
-  } else {
-    statusBadge.className = 'status-badge status-normal';
-    statusBadge.innerText = '상태: 일반 운행';
+  if (statusBadge) {
+    if (activeCount >= CONGESTION_THRESHOLD) {
+      statusBadge.className = 'status-badge status-congested';
+      statusBadge.innerText = '상태: 혼잡 (동적 Zoning 모드)';
+    } else {
+      statusBadge.className = 'status-badge status-normal';
+      statusBadge.innerText = '상태: 일반 운행';
+    }
   }
-  
+
   passengers.forEach(p => {
     if (p.domEl && p.status === 'WAITING') {
       p.domEl.classList.remove('el1-assigned', 'el2-assigned');
@@ -252,13 +218,11 @@ function updateMetrics() {
 function optimizeSystemDispatch() {
   const activeCount = passengers.filter(p => p.status !== 'COMPLETED').length;
   const isCongested = activeCount >= CONGESTION_THRESHOLD;
-
   const waitingPassengers = passengers.filter(p => p.status === 'WAITING');
 
   waitingPassengers.forEach(p => {
     const cost1 = evaluateCostFunction(elevators[0], p, isCongested);
     const cost2 = evaluateCostFunction(elevators[1], p, isCongested);
-
     p.assignedEl = (cost1 <= cost2) ? 1 : 2;
   });
 
@@ -271,7 +235,6 @@ function evaluateCostFunction(ev, p, isCongested) {
   if (isCongested) {
     const isHighFloorDest = p.destLevel >= 12;
     const isHighFloorStart = p.startLevel >= 12;
-    
     if (ev.id === 1 && (isHighFloorDest || isHighFloorStart)) cost += 5000;
     if (ev.id === 2 && ((!isHighFloorDest && p.destLevel > 5) || (!isHighFloorStart && p.startLevel > 5))) cost += 5000;
   }
@@ -285,7 +248,6 @@ function evaluateCostFunction(ev, p, isCongested) {
   
   if (!plannedStops.has(p.startLevel)) cost += DOOR_STOP_TIME * ev.passengers.length * 1.5;
   if (!plannedStops.has(p.destLevel)) cost += DOOR_STOP_TIME * (ev.passengers.length + 1) * 1.5;
-
   if (plannedStops.has(p.destLevel)) cost -= 15;
 
   if (ev.dir !== 0 && ((ev.dir === 1 && p.startLevel < ev.level) || (ev.dir === -1 && p.startLevel > ev.level))) {
@@ -294,7 +256,6 @@ function evaluateCostFunction(ev, p, isCongested) {
 
   const assignedCount = passengers.filter(req => req.status === 'WAITING' && req.assignedEl === ev.id).length;
   if (ev.passengers.length + assignedCount >= MAX_CAPACITY) cost += 10000;
-
   if (ev.passengers.length === 0) cost -= 10;
 
   return cost;
@@ -306,7 +267,8 @@ function startSimulation() {
 
   timerInterval = setInterval(() => {
     totalTime += 0.5;
-    document.getElementById('totalTime').innerText = `${totalTime.toFixed(1)}초`;
+    const totalTimeEl = document.getElementById('totalTime');
+    if (totalTimeEl) totalTimeEl.innerText = `${totalTime.toFixed(1)}초`;
     runElevatorLoop();
   }, 500);
 }
@@ -351,7 +313,7 @@ function runElevatorLoop() {
 
 function stopAndProcess(ev) {
   ev.isStopping = true;
-  ev.stateTxt.innerText = `승하차`;
+  if (ev.stateTxt) ev.stateTxt.innerText = '승하차';
 
   setTimeout(() => {
     const exiting = ev.passengers.filter(p => p.destLevel === ev.level);
@@ -376,7 +338,7 @@ function stopAndProcess(ev) {
       p.status = 'ONBOARD';
       ev.passengers.push(p);
 
-      if (p.domEl) {
+      if (p.domEl && ev.box) {
         p.domEl.classList.add('in-car');
         ev.box.appendChild(p.domEl);
       }
@@ -390,7 +352,9 @@ function stopAndProcess(ev) {
 
     setTimeout(() => {
       ev.isStopping = false;
-      ev.stateTxt.innerText = ev.dir === 1 ? '▲ 상행' : (ev.dir === -1 ? '▼ 하행' : '대기');
+      if (ev.stateTxt) {
+        ev.stateTxt.innerText = ev.dir === 1 ? '▲ 상행' : (ev.dir === -1 ? '▼ 하행' : '대기');
+      }
     }, 300);
 
   }, DOOR_STOP_TIME * 1000);
@@ -403,17 +367,19 @@ function moveToLevel(ev, targetLevel) {
 
   totalDistanceFloors += distance;
   ev.dir = targetLevel > ev.level ? 1 : -1;
-  ev.stateTxt.innerText = `${ev.dir > 0 ? '▲' : '▼'} 이동중`;
+  if (ev.stateTxt) ev.stateTxt.innerText = `${ev.dir > 0 ? '▲' : '▼'} 이동중`;
 
-  ev.el.style.transitionDuration = `${moveTimeSec}s`;
-  ev.el.style.bottom = `${((targetLevel - 1) / 14) * 100}%`;
+  if (ev.el) {
+    ev.el.style.transitionDuration = `${moveTimeSec}s`;
+    ev.el.style.bottom = `${((targetLevel - 1) / 14) * 100}%`;
+  }
 
   setTimeout(() => {
     ev.level = targetLevel;
     const currentFloorObj = FLOORS.find(f => f.level === targetLevel);
-    ev.floorTxt.innerText = currentFloorObj.name;
+    if (ev.floorTxt && currentFloorObj) ev.floorTxt.innerText = currentFloorObj.name;
     ev.isMoving = false;
-    ev.stateTxt.innerText = '대기';
+    if (ev.stateTxt) ev.stateTxt.innerText = '대기';
     updateMetrics();
   }, moveTimeSec * 1000);
 }
@@ -445,8 +411,12 @@ function resetSimulator() {
   totalDistanceFloors = 0;
   selectedStartLevel = null;
 
-  document.getElementById('totalTime').innerText = '0.0초';
-  document.getElementById('totalDistance').innerText = '0층';
+  const totalTimeEl = document.getElementById('totalTime');
+  if (totalTimeEl) totalTimeEl.innerText = '0.0초';
+
+  const totalDistanceEl = document.getElementById('totalDistance');
+  if (totalDistanceEl) totalDistanceEl.innerText = '0층';
+
   updateFloorSelectionUI();
   updateMetrics();
 
