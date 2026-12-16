@@ -28,6 +28,7 @@ let totalTime = 0;
 let totalDistanceFloors = 0;
 let timerInterval = null;
 let isSimulating = false;
+let selectedStartLevel = null; // 클릭 배차용 선택된 출발 층
 
 let elevators = [
   { id: 1, level: 5, dir: 0, passengers: [], isMoving: false, isStopping: false, el: null, floorTxt: null, stateTxt: null, box: null },
@@ -35,25 +36,8 @@ let elevators = [
 ];
 
 function initUI() {
-  const startSelect = document.getElementById('startFloor');
-  const destSelect = document.getElementById('destFloor');
   const building = document.getElementById('building');
-
-  if (!startSelect || !destSelect || !building) {
-    console.error("DOM 요소를 찾을 수 없습니다.");
-    return;
-  }
-  
-  startSelect.innerHTML = '';
-  destSelect.innerHTML = '';
-
-  FLOORS.forEach(f => {
-    startSelect.add(new Option(f.name, f.level));
-    destSelect.add(new Option(f.name, f.level));
-  });
-  
-  startSelect.value = 5;  // 1F
-  destSelect.value = 14; // 10F
+  if (!building) return;
 
   const shafts = building.querySelector('.shafts-container');
 
@@ -64,9 +48,12 @@ function initUI() {
   FLOORS.forEach(f => {
     const floorDiv = document.createElement('div');
     floorDiv.className = `floor ${f.level <= 4 ? 'basement' : ''}`;
+    floorDiv.id = `floor-row-${f.level}`;
+    floorDiv.onclick = () => handleFloorClick(f.level);
     floorDiv.innerHTML = `
       <div class="floor-info">
         <span class="floor-label">${f.name}</span>
+        <span class="start-tag hidden" id="start-tag-${f.level}">출발</span>
       </div>
       <div class="floor-waiting" id="waiting-level-${f.level}"></div>
     `;
@@ -84,21 +71,125 @@ function initUI() {
   elevators[1].box = document.getElementById('el2Box');
 }
 
-function addPassengerGroup(startLvl = null, destLvl = null, pCount = null) {
-  const startLevel = startLvl || parseInt(document.getElementById('startFloor').value);
-  const destLevel = destLvl || parseInt(document.getElementById('destFloor').value);
-  const count = pCount || parseInt(document.getElementById('passengerCount').value);
+// ============================================================================
+// 사용 설명서 모달 제어
+// ============================================================================
+function openManualModal() {
+  const modal = document.getElementById('manualModal');
+  if (modal) modal.classList.remove('hidden');
+}
 
-  if (startLevel === destLevel) return;
+function closeManualModal() {
+  const modal = document.getElementById('manualModal');
+  if (modal) modal.classList.add('hidden');
+}
 
-  const destObj = FLOORS.find(f => f.level === destLevel);
-  const dir = destLevel > startLevel ? 1 : -1;
+function handleModalBackdropClick(event) {
+  if (event.target.id === 'manualModal') {
+    closeManualModal();
+  }
+}
 
-  for (let i = 0; i < count; i++) {
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeManualModal();
+    cancelFloorSelection();
+  }
+});
+
+// ============================================================================
+// 인원 프리셋 및 실시간 2-클릭 승객 추가
+// ============================================================================
+function setPassengerPreset(num) {
+  const input = document.getElementById('passengerCount');
+  if (input) input.value = num;
+  syncPresetButtons();
+}
+
+function syncPresetButtons() {
+  const val = parseInt(document.getElementById('passengerCount').value);
+  const buttons = document.querySelectorAll('.preset-btn');
+  buttons.forEach(btn => {
+    const btnVal = parseInt(btn.innerText);
+    btn.classList.toggle('active', btnVal === val);
+  });
+}
+
+function handleFloorClick(level) {
+  const floorObj = FLOORS.find(f => f.level === level);
+  if (!floorObj) return;
+
+  // 1단계: 출발 층 선택
+  if (selectedStartLevel === null) {
+    selectedStartLevel = level;
+    updateFloorSelectionUI();
+    return;
+  }
+
+  // 같은 층을 다시 클릭한 경우: 선택 취소
+  if (selectedStartLevel === level) {
+    cancelFloorSelection();
+    return;
+  }
+
+  // 2단계: 목적 층 클릭 -> 즉시 승객 추가
+  const startFloorObj = FLOORS.find(f => f.level === selectedStartLevel);
+  let count = parseInt(document.getElementById('passengerCount').value) || 1;
+  count = Math.max(1, Math.min(MAX_CAPACITY, count));
+
+  addPassengerGroup(selectedStartLevel, level, count);
+
+  // 선택 초기화 후 완료 안내 표시
+  selectedStartLevel = null;
+  updateFloorSelectionUI(`✅ <strong>${startFloorObj.name} → ${floorObj.name}</strong> (${count}명) 추가됨! 다음 출발 층을 클릭하세요.`);
+}
+
+function cancelFloorSelection() {
+  selectedStartLevel = null;
+  updateFloorSelectionUI();
+}
+
+function updateFloorSelectionUI(customMessage = null) {
+  FLOORS.forEach(f => {
+    const row = document.getElementById(`floor-row-${f.level}`);
+    const tag = document.getElementById(`start-tag-${f.level}`);
+    if (row && tag) {
+      const isSelected = f.level === selectedStartLevel;
+      row.classList.toggle('selected-start', isSelected);
+      tag.classList.toggle('hidden', !isSelected);
+    }
+  });
+
+  const guideBox = document.getElementById('clickGuideBox');
+  const guideText = document.getElementById('clickGuideText');
+  const cancelBtn = document.getElementById('cancelFloorSelectBtn');
+
+  if (selectedStartLevel !== null) {
+    const startObj = FLOORS.find(f => f.level === selectedStartLevel);
+    guideBox.classList.add('selecting-dest');
+    guideText.innerHTML = `📍 출발: <strong>${startObj.name}</strong> → <strong>목적 층</strong>을 클릭하세요.`;
+    cancelBtn.classList.remove('hidden');
+  } else {
+    guideBox.classList.remove('selecting-dest');
+    guideText.innerHTML = customMessage || `👆 우측 건물에서 <strong>출발 층</strong>을 클릭하세요.`;
+    cancelBtn.classList.add('hidden');
+  }
+}
+
+// ============================================================================
+// 승객 생성 및 배차 최적화 로직
+// ============================================================================
+function addPassengerGroup(startLvl, destLvl, pCount) {
+  if (!startLvl || !destLvl || startLvl === destLvl) return;
+
+  const destObj = FLOORS.find(f => f.level === destLvl);
+  const dir = destLvl > startLvl ? 1 : -1;
+
+  for (let i = 0; i < pCount; i++) {
     const p = {
       id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-      startLevel,
-      destLevel,
+      startLevel: startLvl,
+      destLevel: destLvl,
       destName: destObj.name,
       dir,
       status: 'WAITING',
@@ -144,7 +235,7 @@ function updateMetrics() {
     statusBadge.innerText = '상태: 혼잡 (동적 Zoning 모드)';
   } else {
     statusBadge.className = 'status-badge status-normal';
-    statusBadge.innerText = '상태: 일반 모드';
+    statusBadge.innerText = '상태: 일반 운행';
   }
   
   passengers.forEach(p => {
@@ -350,9 +441,11 @@ function resetSimulator() {
   passengers = [];
   totalTime = 0;
   totalDistanceFloors = 0;
+  selectedStartLevel = null;
 
   document.getElementById('totalTime').innerText = '0.0초';
   document.getElementById('totalDistance').innerText = '0층';
+  updateFloorSelectionUI();
   updateMetrics();
 
   FLOORS.forEach(f => {
@@ -376,7 +469,6 @@ function resetSimulator() {
   });
 }
 
-// DOM이 완전히 로드된 후 초기화 안전 실행
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initUI);
 } else {
