@@ -44,12 +44,14 @@ body {
   z-index: 10;
 }
 
-.panel-header .school-badge {
+.panel-header .school-badge,
+.modal-header .school-badge {
   font-size: 0.75rem;
   color: var(--accent-1);
   font-weight: 700;
   letter-spacing: 0.5px;
   margin-bottom: 4px;
+  display: inline-block;
 }
 
 .panel-header h1 {
@@ -64,12 +66,12 @@ body {
 }
 
 .section-title {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   text-transform: uppercase;
 }
 
@@ -109,16 +111,11 @@ body {
   gap: 8px;
 }
 
-.form-row {
-  display: flex;
-  gap: 8px;
-}
-
 .form-field {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 label {
@@ -138,6 +135,69 @@ input, select, button {
 
 input:focus, select:focus {
   border-color: var(--accent-1);
+}
+
+/* 인원 프리셋 버튼 */
+.preset-row {
+  display: flex;
+  gap: 6px;
+}
+
+.preset-btn {
+  flex: 1;
+  padding: 6px 0;
+  font-size: 0.78rem;
+  background-color: #0d1527;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.preset-btn:hover {
+  border-color: var(--accent-1);
+  color: var(--text-primary);
+}
+
+.preset-btn.active {
+  background-color: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent-1);
+  color: var(--accent-1);
+}
+
+/* 클릭 배차 가이드 박스 */
+.click-guide-box {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px dashed rgba(56, 189, 248, 0.5);
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 0.78rem;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.click-guide-box.selecting-dest {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: var(--warning);
+}
+
+.cancel-select-btn {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  background-color: #334155;
+  border: none;
+  color: white;
+  flex-shrink: 0;
+}
+
+.cancel-select-btn:hover {
+  background-color: var(--danger);
+}
+
+.hidden {
+  display: none !important;
 }
 
 .btn-group {
@@ -227,6 +287,7 @@ button.warning-btn:hover {
   background: rgba(15, 23, 42, 0.95);
   position: relative;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  user-select: none;
 }
 
 .floor {
@@ -236,10 +297,26 @@ button.warning-btn:hover {
   align-items: center;
   padding: 0 12px;
   position: relative;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.floor:hover {
+  background-color: rgba(56, 189, 248, 0.08);
 }
 
 .floor.basement {
   background-color: rgba(244, 63, 94, 0.03);
+}
+
+.floor.basement:hover {
+  background-color: rgba(244, 63, 94, 0.1);
+}
+
+/* 출발 층으로 선택된 상태 강조 */
+.floor.selected-start {
+  background-color: rgba(56, 189, 248, 0.22) !important;
+  box-shadow: inset 4px 0 0 var(--accent-1);
 }
 
 .floor:last-child {
@@ -248,8 +325,10 @@ button.warning-btn:hover {
 
 .floor-info {
   display: flex;
-  flex-direction: column;
-  width: 50px;
+  align-items: center;
+  gap: 6px;
+  width: 88px;
+  flex-shrink: 0;
 }
 
 .floor-label {
@@ -258,9 +337,13 @@ button.warning-btn:hover {
   color: var(--accent-1);
 }
 
-.floor-facility {
-  font-size: 0.65rem;
-  color: var(--text-secondary);
+.start-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  background: var(--accent-1);
+  color: #0f172a;
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 .floor-waiting {
@@ -387,4 +470,151 @@ button.warning-btn:hover {
   flex: 1;
   overflow: hidden;
   padding: 1px;
+}
+
+/* ============================================================================
+   사용 설명서 모달 팝업 & 우측 하단 귀퉁이 버튼
+   ============================================================================ */
+.corner-help-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 24px;
+  z-index: 50;
+  background-color: #1e293b;
+  color: var(--accent-1);
+  border: 1px solid var(--accent-1);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.corner-help-btn:hover {
+  background-color: var(--accent-1);
+  color: #0f172a;
+  transform: translateY(-2px);
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 10, 24, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.modal-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 540px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  animation: modalFadeIn 0.22s ease-out;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.modal-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  padding: 4px 8px;
+}
+
+.modal-close-btn:hover {
+  color: white;
+  background: #27354a;
+}
+
+.modal-body {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+
+.guide-step {
+  display: flex;
+  gap: 12px;
+  background: #0f172a;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-1);
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.guide-step strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.guide-step p {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.badge-el1 {
+  color: var(--accent-1);
+  font-weight: 700;
+}
+
+.badge-el2 {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.modal-footer {
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.modal-start-btn {
+  width: 100%;
+  padding: 11px;
+  font-size: 0.9rem;
 }
